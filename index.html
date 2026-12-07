@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event Management — Pelacak Kalender Acara</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <div>
+      <h1>Event Management</h1>
+      <p class="subtitle">Pelacak progres kalender acara instansi pemerintahan</p>
+    </div>
+    <div class="header-actions">
+      <button id="btn-export" class="btn btn-secondary" type="button">Ekspor CSV</button>
+      <button id="btn-add" class="btn btn-primary" type="button">+ Tambah Acara</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Ringkasan -->
+  <section class="summary" aria-label="Ringkasan">
+    <div class="card stat"><span class="stat-label">Total Acara</span><span class="stat-value" id="stat-total">0</span></div>
+    <div class="card stat"><span class="stat-label">Berlangsung</span><span class="stat-value stat-green" id="stat-ongoing">0</span></div>
+    <div class="card stat"><span class="stat-label">Mendatang</span><span class="stat-value stat-blue" id="stat-upcoming">0</span></div>
+    <div class="card stat"><span class="stat-label">Selesai</span><span class="stat-value stat-teal" id="stat-done">0</span></div>
+    <div class="card stat"><span class="stat-label">Perlu Perhatian</span><span class="stat-value stat-red" id="stat-attention">0</span></div>
+    <div class="card stat"><span class="stat-label">Rata-rata Progres</span><span class="stat-value" id="stat-progress">0%</span></div>
+  </section>
+
+  <!-- Pencarian & filter -->
+  <section class="card toolbar" aria-label="Pencarian dan filter">
+    <input type="search" id="filter-q" placeholder="Cari nama acara, PIC, atau lokasi..." aria-label="Cari acara">
+    <select id="filter-status" aria-label="Filter status">
+      <option value="">Semua Status</option>
+      <option>Perencanaan</option>
+      <option>Persiapan</option>
+      <option>Berlangsung</option>
+      <option>Selesai</option>
+      <option>Ditunda</option>
+    </select>
+    <select id="filter-category" aria-label="Filter kategori">
+      <option value="">Semua Kategori</option>
+      <option>Rapat</option>
+      <option>Pelatihan</option>
+      <option>Sosialisasi</option>
+      <option>Seminar / Workshop</option>
+      <option>Upacara / Seremoni</option>
+      <option>Pameran</option>
+      <option>Lainnya</option>
+    </select>
+    <select id="filter-unit" aria-label="Filter unit kerja">
+      <option value="">Semua Unit Kerja</option>
+    </select>
+    <button id="btn-clear-filters" class="btn btn-ghost" type="button">Bersihkan</button>
+  </section>
+
+  <div class="layout">
+    <!-- Kalender -->
+    <section class="card calendar-card" aria-label="Kalender">
+      <div class="calendar-head">
+        <button id="cal-prev" class="btn btn-ghost" type="button" aria-label="Bulan sebelumnya">&larr;</button>
+        <h2 id="cal-title">—</h2>
+        <button id="cal-next" class="btn btn-ghost" type="button" aria-label="Bulan berikutnya">&rarr;</button>
+      </div>
+      <div class="calendar-legend">
+        <span><i class="dot dot-perencanaan"></i>Perencanaan</span>
+        <span><i class="dot dot-persiapan"></i>Persiapan</span>
+        <span><i class="dot dot-berlangsung"></i>Berlangsung</span>
+        <span><i class="dot dot-selesai"></i>Selesai</span>
+        <span><i class="dot dot-ditunda"></i>Ditunda</span>
+      </div>
+      <div class="calendar-grid" id="calendar-grid"></div>
+      <p class="calendar-hint" id="calendar-hint">Klik tanggal untuk melihat acara pada hari itu.</p>
+    </section>
+
+    <!-- Daftar acara -->
+    <section class="card list-card" aria-label="Daftar acara">
+      <div class="list-head">
+        <h2 id="list-title">Acara bulan ini</h2>
+        <span class="list-count" id="list-count"></span>
+      </div>
+      <div id="event-list" class="event-list"></div>
+    </section>
+  </div>
+</main>
+
+<!-- Modal form tambah / ubah acara -->
+<div class="modal-backdrop" id="modal-form" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-form-title">
+    <h2 id="modal-form-title">Tambah Acara</h2>
+    <form id="event-form">
+      <input type="hidden" id="f-id">
+      <label>Nama Acara *
+        <input type="text" id="f-name" required maxlength="120" placeholder="cth. Rapat Koordinasi Triwulan I">
+      </label>
+      <div class="form-row">
+        <label>Kategori *
+          <select id="f-category" required>
+            <option>Rapat</option>
+            <option>Pelatihan</option>
+            <option>Sosialisasi</option>
+            <option>Seminar / Workshop</option>
+            <option>Upacara / Seremoni</option>
+            <option>Pameran</option>
+            <option>Lainnya</option>
+          </select>
+        </label>
+        <label>Status *
+          <select id="f-status" required>
+            <option>Perencanaan</option>
+            <option>Persiapan</option>
+            <option>Berlangsung</option>
+            <option>Selesai</option>
+            <option>Ditunda</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Unit Kerja *
+          <input type="text" id="f-unit" required maxlength="80" placeholder="cth. Direktorat LPU">
+        </label>
+        <label>PIC / Penanggung Jawab
+          <input type="text" id="f-pic" maxlength="80" placeholder="Nama penanggung jawab">
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Tanggal Mulai *
+          <input type="date" id="f-start" required>
+        </label>
+        <label>Tanggal Selesai *
+          <input type="date" id="f-end" required>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Lokasi
+          <input type="text" id="f-location" maxlength="120" placeholder="cth. Aula Utama / Daring">
+        </label>
+        <label>Prioritas
+          <select id="f-priority">
+            <option>Rendah</option>
+            <option selected>Sedang</option>
+            <option>Tinggi</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Target Peserta
+          <input type="number" id="f-participants" min="0" step="1" placeholder="0">
+        </label>
+        <label>Anggaran (Rp)
+          <input type="number" id="f-budget" min="0" step="1000" placeholder="0">
+        </label>
+      </div>
+      <label>Deskripsi
+        <textarea id="f-description" rows="3" maxlength="500" placeholder="Catatan singkat tentang acara..."></textarea>
+      </label>
+      <fieldset class="stages-fieldset">
+        <legend>Tahapan Pelaksanaan</legend>
+        <p class="fieldset-hint">Centang tahapan yang digunakan. Progres dihitung otomatis dari tahapan yang selesai.</p>
+        <div id="f-stages"></div>
+      </fieldset>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="btn-cancel-form">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Acara</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal detail acara -->
+<div class="modal-backdrop" id="modal-detail" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="detail-name">
+    <div class="detail-head">
+      <div>
+        <h2 id="detail-name">—</h2>
+        <p class="detail-meta" id="detail-meta">—</p>
+      </div>
+      <button type="button" class="btn btn-ghost" id="btn-close-detail" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="detail-grid" id="detail-grid"></div>
+    <div class="progress-block">
+      <div class="progress-label"><span>Progres</span><strong id="detail-progress-text">0%</strong></div>
+      <div class="progress-bar"><div class="progress-fill" id="detail-progress-fill"></div></div>
+    </div>
+    <h3>Tahapan Pelaksanaan</h3>
+    <ul class="stage-list" id="detail-stages"></ul>
+    <h3>Riwayat Progres</h3>
+    <ul class="history-list" id="detail-history"></ul>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-danger" id="btn-delete-event">Hapus Acara</button>
+      <button type="button" class="btn btn-secondary" id="btn-edit-event">Ubah Acara</button>
+    </div>
+  </div>
+</div>
+
+<footer class="app-footer">
+  <p>Data tersimpan otomatis di peramban ini (localStorage). Tidak ada data yang dikirim ke server mana pun.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
