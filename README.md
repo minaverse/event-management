@@ -2,6 +2,10 @@
 
 Aplikasi web sederhana untuk **melacak progres kalender acara di instansi pemerintahan**. Aplikasi ini dibuat sebagai halaman web statis — tanpa server, tanpa basis data, dan tanpa akun. Semua data acara tersimpan di peramban masing-masing pengguna (localStorage).
 
+## Tampilan
+
+![Kalender acara](screenshot-calendar.png)
+
 ## Cara Membuka
 
 Cukup buka berkas `index.html` di peramban (klik ganda), atau jalankan lewat server statis apa pun, misalnya:
